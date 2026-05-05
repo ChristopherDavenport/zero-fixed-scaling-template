@@ -1,0 +1,24 @@
+{
+  "name": "scaling-setup",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --stream run dev",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "migrate": "pnpm --filter @scaling-setup/api migrate",
+    "start": "pnpm --filter @scaling-setup/api start",
+    "deploy": "gcloud run deploy scaling-setup --source . --region=us-central1 --allow-unauthenticated",
+    "db:pg:up": "docker compose up -d postgres && docker compose exec -T postgres sh -c 'until pg_isready -U postgres -d scaling -q; do sleep 0.2; done'",
+    "db:pg:down": "docker compose down",
+    "db:pg:reset": "docker compose down -v"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

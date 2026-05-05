@@ -1,0 +1,29 @@
+# Local-only Postgres for testing the Neon driver path. Production uses managed
+# Neon (or any libsql/Turso URL) — nothing here ships to Cloud Run.
+#
+#   docker compose up -d postgres
+#   DATABASE_URL=postgres://postgres:postgres@localhost:5432/scaling pnpm migrate
+#   DATABASE_URL=postgres://postgres:postgres@localhost:5432/scaling pnpm dev
+#
+# Data persists in the named volume `pgdata`; `docker compose down -v` wipes it.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: scaling
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d scaling']
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+volumes:
+  pgdata:
