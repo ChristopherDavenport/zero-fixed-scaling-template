@@ -31,8 +31,8 @@ export default defineConfig({
       // Two entries. The reference page is deliberately not part of the app
       // bundle — the application never pays for the renderer.
       input: {
-        main: resolve(__dirname, 'index.html'),
-        docs: resolve(__dirname, 'docs.html'),
+        main: resolve(import.meta.dirname, 'index.html'),
+        docs: resolve(import.meta.dirname, 'docs.html'),
       },
     },
   },

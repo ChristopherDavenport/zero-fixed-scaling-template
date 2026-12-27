@@ -98,7 +98,7 @@ tests/contract/ black-box conformance suite
 
 ## Local development
 
-Requires Node 22 and pnpm 9.
+Requires Node 22.15 or later and pnpm 9.
 
 ```sh
 cp .env.example .env

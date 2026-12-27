@@ -12,30 +12,30 @@
     "migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts"
   },
   "dependencies": {
-    "@google-cloud/secret-manager": "^5.6.0",
-    "@hono/node-server": "^1.13.7",
+    "@google-cloud/secret-manager": "^8.1.1",
+    "@hono/node-server": "^2.2.0",
     "@libsql/client": "^0.14.0",
     "@libsql/kysely-libsql": "^0.4.1",
-    "better-auth": "^1.0.0",
-    "hono": "^4.6.10",
-    "kysely": "^0.28.5",
-    "pg": "^8.13.1"
+    "better-auth": "^1.7.32",
+    "hono": "^4.13.28",
+    "kysely": "^0.28.21",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@scaling-setup/shared": "workspace:*",
-    "@types/node": "^22.9.0",
-    "@types/pg": "^8.11.10",
-    "esbuild": "^0.27.7",
-    "tsx": "^4.19.2",
-    "typescript": "^5.6.0"
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
   },
   "optionalDependencies": {
-    "@opentelemetry/api": "^1.9.0",
-    "@opentelemetry/auto-instrumentations-node": "^0.53.0",
-    "@opentelemetry/exporter-trace-otlp-proto": "^0.55.0",
-    "@opentelemetry/resources": "^1.28.0",
-    "@opentelemetry/sdk-node": "^0.55.0",
-    "@opentelemetry/sdk-trace-node": "^1.28.0",
-    "@opentelemetry/semantic-conventions": "^1.28.0"
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.85.0",
+    "@opentelemetry/exporter-trace-otlp-proto": "^0.303.0",
+    "@opentelemetry/resources": "^3.2.0",
+    "@opentelemetry/sdk-node": "^0.303.0",
+    "@opentelemetry/sdk-trace": "^3.2.0",
+    "@opentelemetry/semantic-conventions": "^1.45.0"
   }
 }

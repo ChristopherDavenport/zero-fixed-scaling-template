@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module'
 import type { Config } from './config.js'
 
 export type TelemetryShutdown = () => Promise<void>
@@ -17,18 +18,18 @@ export const initTelemetry = async (cfg: Config['honeycomb']): Promise<Telemetry
     { NodeSDK },
     { OTLPTraceExporter },
     { TraceIdRatioBasedSampler },
-    { Resource },
+    { resourceFromAttributes },
     { getNodeAutoInstrumentations },
   ] = await Promise.all([
     import('@opentelemetry/sdk-node'),
     import('@opentelemetry/exporter-trace-otlp-proto'),
-    import('@opentelemetry/sdk-trace-node'),
+    import('@opentelemetry/sdk-trace'),
     import('@opentelemetry/resources'),
     import('@opentelemetry/auto-instrumentations-node'),
   ])
 
   const sdk = new NodeSDK({
-    resource: new Resource({
+    resource: resourceFromAttributes({
       'service.name': 'scaling-setup-api',
       // Honeycomb uses this to weight sampled events back to true counts.
       SampleRate: cfg.sampleRate,
@@ -42,9 +43,15 @@ export const initTelemetry = async (cfg: Config['honeycomb']): Promise<Telemetry
       },
     }),
     instrumentations: [getNodeAutoInstrumentations()],
+    // Traces only. Left unset, the SDK exports metrics and logs to localhost:4318.
+    metricReaders: [],
+    logRecordProcessors: [],
   })
 
   sdk.start()
+  // The server module imported node:http before the SDK started. Instrumentation
+  // patches http when it is next required, so without this no request is traced.
+  createRequire(import.meta.url)('node:http')
   console.log('[telemetry] honeycomb tracing enabled, sampleRate=1/' + cfg.sampleRate)
 
   return async () => {

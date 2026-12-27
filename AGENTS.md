@@ -26,7 +26,7 @@ pnpm db:pg:reset       # stop and wipe pgdata volume
 
 Filter to a single workspace: `pnpm --filter @scaling-setup/api <script>` (or `web`). There are two test suites: `test:gen`, which needs nothing running, and the contract conformance suite, which needs a running server (`pnpm start` or `pnpm dev`) and talks to it over HTTP.
 
-Node 22 + pnpm 9 are required. The `dev`, `migrate` and `start` scripts in `apps/api` load the root `.env`; variables already set in the environment win over it. `dev` needs the file and reloads when it changes; `migrate` and `start` run without it, as CI does.
+Node 22.15+ and pnpm 9 are required. The `dev`, `migrate` and `start` scripts in `apps/api` load the root `.env`; variables already set in the environment win over it. `dev` needs the file and reloads when it changes; `migrate` and `start` run without it, as CI does.
 
 ## Architecture
 
