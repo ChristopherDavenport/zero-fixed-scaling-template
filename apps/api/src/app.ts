@@ -2,8 +2,8 @@ import { Hono } from 'hono'
 import { logger } from 'hono/logger'
 import type { Db } from './db.js'
 import type { Auth } from './auth.js'
-import { healthRoutes } from './routes/health.js'
-import { buildNotesRoutes } from './routes/notes.js'
+import { buildContractRoutes } from './generated/routes.js'
+import { buildHandlers } from './handlers.js'
 import { mountStatic } from './static.js'
 
 export type AppDeps = {
@@ -19,8 +19,21 @@ export const buildApp = ({ db, auth }: AppDeps): Hono => {
   // better-auth handles its own routes under /api/auth/*
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw))
 
-  app.route('/api/health', healthRoutes)
-  app.route('/api/notes', buildNotesRoutes(db, auth))
+  // Every operation in contract/openapi.yaml, mounted at the contract's server
+  // prefix. Registered after better-auth so /api/auth/* still wins.
+  //
+  // The generated layer gets no database. It knows how to resolve a caller and
+  // which handler to call; the handlers own everything else.
+  app.route(
+    '/api',
+    buildContractRoutes({
+      resolveSession: async (req) => {
+        const session = await auth.api.getSession({ headers: req.headers })
+        return session?.user ? { id: session.user.id } : null
+      },
+      handlers: buildHandlers(db),
+    }),
+  )
 
   app.onError((err, c) => {
     console.error('[api] unhandled error', err)

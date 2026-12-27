@@ -1,0 +1,21 @@
+{
+  "contract": "contract/openapi.yaml",
+  "contractSha": "77dc6807ea388124bf8b78e0712b85247389b5b2b3665c1eb49ce52244402a40",
+  "version": "1.0.0",
+  "service": {
+    "name": "notes",
+    "slug": "notes"
+  },
+  "operations": 5,
+  "files": {
+    "packages/shared/src/generated/contract.ts": "d7f39597050f161f1c43c2e0bfb7ecca69241c030731d3feea34519eccf1f2e1",
+    "apps/api/src/generated/validate.ts": "da06afe183b9ceec189fc9eb9f4ca4371e4f5a970481f90a1f1d502547d94ebf",
+    "apps/api/src/generated/routes.ts": "d3995fcdc1d4948c72e81c5b9defe6c68ac90d5826ce25162a15c09416d272f8",
+    "apps/web/src/generated/client.ts": "1bb54de6d541d3d4b7657e63df13851f4f21453dfaf322b4fb592768ec3716a9",
+    "apps/web/public/openapi.json": "d01cdf4c5960f8cbff5fcff909b27b972b3b3fb26d45f84f48c5c3492e00dd25",
+    "apps/web/docs.html": "2c9f24a752cd73b6f48f7d123daaa47ac86aca5702f6ebeb0c906b2f1c6604e7",
+    "tests/contract/schemas.json": "e451c2b1f642ef4fd438fcf292d64ad8322376d1cfe6eb9c30cf8d17b8988c92",
+    "tests/contract/operations.json": "22c47a68acf1ee9e98cad6ebae1997396cba79ed0a9fef97d3685febbb480049",
+    "tests/contract/contract.test.mjs": "667eac416619110641c84a7db5fcdd159fe07465090d47da457020efede1b5d8"
+  }
+}

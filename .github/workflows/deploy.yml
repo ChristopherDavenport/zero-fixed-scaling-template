@@ -56,6 +56,21 @@ jobs:
           docker push "$IMAGE"
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
+      - name: Migrate the database
+        # Runs before the new revision takes traffic, so a failed migration stops
+        # the deploy. The old revision keeps serving meanwhile: write migrations
+        # it can live with. Secrets come from Secret Manager, never from GitHub.
+        run: |
+          gcloud run jobs deploy "${SERVICE}-migrate" \
+            --image="${{ steps.image.outputs.image }}" \
+            --region="$REGION" \
+            --command=node \
+            --args=dist/migrate.js \
+            --max-retries=0 \
+            --set-env-vars="GCP_PROJECT=${{ secrets.GCP_PROJECT }}" \
+            --execute-now \
+            --wait
+
       - name: Deploy to Cloud Run
         run: |
           gcloud run deploy "$SERVICE" \

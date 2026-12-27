@@ -6,7 +6,8 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./generated/contract.js": "./src/generated/contract.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

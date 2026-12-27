@@ -1,0 +1,220 @@
+openapi: 3.1.0
+
+# ─────────────────────────────────────────────────────────────────────────────
+# THE LAW — for the WIRE, and only the wire.
+#
+# This document describes the HTTP interface: paths, auth, request and response
+# shapes. It says nothing about how any of it is stored, and it must stay that
+# way. Tables, columns, indexes and queries are the implementation's business;
+# they change on their own schedule, without a contract revision.
+#
+# Everything in a `generated/` directory is a mechanical projection of this
+# file. Enforcement: `pnpm contract:check` — see contract/CONTRACT.md.
+# ─────────────────────────────────────────────────────────────────────────────
+
+x-contract:
+  # Codegen refuses to run unless this is true. Leave it false while the shape
+  # is still being argued about; flipping it is what makes the document law.
+  finalized: true
+  service:
+    name: notes
+    slug: notes
+
+info:
+  title: Notes API
+  version: 1.0.0
+  summary: Per-user notes with search.
+  description: |
+    Reference contract for the zero-fixed-cost template. Standard OpenAPI 3.1
+    throughout; the only vendor extensions are `x-contract` (the freeze gate)
+    and `x-derived-from` (an input/resource consistency lint).
+
+servers:
+  - url: /api
+    description: Same-origin mount. The api serves the SPA from the same service.
+
+# Secure by default. An operation opens itself up with `security: []`.
+security:
+  - sessionCookie: []
+
+tags:
+  - name: health
+  - name: notes
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [health]
+      summary: Liveness and process uptime.
+      security: []
+      responses:
+        '200':
+          description: Service is up.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+
+  /notes:
+    get:
+      operationId: listNotes
+      tags: [notes]
+      summary: The caller's notes, newest first.
+      responses:
+        '200':
+          description: Zero or more notes belonging to the caller.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Note' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+    post:
+      operationId: createNote
+      tags: [notes]
+      summary: Create a note belonging to the caller.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewNoteInput' }
+      responses:
+        '201':
+          description: The created note.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Note' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  # Static segments are registered before templated siblings so that
+  # /notes/search is not swallowed by /notes/{id}. The generator sorts them;
+  # keeping source order honest just makes review easier.
+  /notes/search:
+    get:
+      operationId: searchNotes
+      tags: [notes]
+      summary: Rank the caller's notes against a free-text query.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Free-text query.
+          schema: { type: string, minLength: 1, maxLength: 200 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        '200':
+          description: Matching notes, best first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/NoteMatch' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /notes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      operationId: deleteNote
+      tags: [notes]
+      summary: Delete one of the caller's notes.
+      responses:
+        '204':
+          description: Deleted.
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: better-auth.session_token
+      description: |
+        Issued by better-auth at /api/auth/*. Those routes are not described by
+        this contract — better-auth owns them.
+
+  responses:
+    Unauthenticated:
+      description: No valid session.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    InvalidInput:
+      description: The request body or query failed contract validation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NotFound:
+      description: No such resource, or it is not visible to the caller.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+
+  schemas:
+    ApiError:
+      type: object
+      additionalProperties: false
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          description: Stable machine-readable code.
+        message:
+          type: string
+          description: Human-readable detail. Never parsed by clients.
+
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, uptime]
+      properties:
+        status: { type: string, enum: [ok] }
+        uptime: { type: number, description: Process uptime in seconds. }
+
+    Note:
+      type: object
+      additionalProperties: false
+      required: [id, userId, title, body, createdAt, updatedAt]
+      properties:
+        # `readOnly` is standard OpenAPI for "the server supplies this; a client
+        # may not write it". How it gets supplied is not this document's concern.
+        id:        { type: string, format: uuid, readOnly: true }
+        userId:    { type: string, readOnly: true, description: The owner. }
+        title:     { type: string, minLength: 1, maxLength: 200 }
+        body:      { type: string, maxLength: 100000 }
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+
+    # x-derived-from is an API-level consistency lint: it asserts this input is
+    # a strict subset of the resource's client-writable properties, so an input
+    # schema can never quietly grow the ability to set a readOnly field.
+    NewNoteInput:
+      type: object
+      additionalProperties: false
+      x-derived-from: Note
+      required: [title, body]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        body:  { type: string, maxLength: 100000 }
+
+    NoteMatch:
+      type: object
+      additionalProperties: false
+      required: [note, score]
+      properties:
+        note: { $ref: '#/components/schemas/Note' }
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Relevance in [0,1]. Ordering is by descending score.

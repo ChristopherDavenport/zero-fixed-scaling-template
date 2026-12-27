@@ -19,3 +19,6 @@ data/
 .vscode/
 .idea/
 
+
+# Vendored by tools/vendor-openish.mjs from @openish/elements — a build artifact.
+apps/web/public/openish.js

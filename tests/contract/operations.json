@@ -1,0 +1,182 @@
+{
+  "basePath": "/api",
+  "operations": [
+    {
+      "id": "getHealth",
+      "method": "GET",
+      "path": "/health",
+      "summary": "Liveness and process uptime.",
+      "secured": false,
+      "pathParams": [],
+      "queryParams": [],
+      "bodyRef": null,
+      "responses": [
+        {
+          "status": 200,
+          "ref": "Health",
+          "itemRef": null,
+          "isArray": false,
+          "hasBody": true
+        }
+      ],
+      "declaredStatuses": [
+        200
+      ]
+    },
+    {
+      "id": "listNotes",
+      "method": "GET",
+      "path": "/notes",
+      "summary": "The caller's notes, newest first.",
+      "secured": true,
+      "pathParams": [],
+      "queryParams": [],
+      "bodyRef": null,
+      "responses": [
+        {
+          "status": 200,
+          "ref": null,
+          "itemRef": "Note",
+          "isArray": true,
+          "hasBody": true
+        },
+        {
+          "status": 401,
+          "ref": "ApiError",
+          "itemRef": null,
+          "isArray": false,
+          "hasBody": true
+        }
+      ],
+      "declaredStatuses": [
+        200,
+        401
+      ]
+    },
+    {
+      "id": "createNote",
+      "method": "POST",
+      "path": "/notes",
+      "summary": "Create a note belonging to the caller.",
+      "secured": true,
+      "pathParams": [],
+      "queryParams": [],
+      "bodyRef": "NewNoteInput",
+      "responses": [
+        {
+          "status": 201,
+          "ref": "Note",
+          "itemRef": null,
+          "isArray": false,
+          "hasBody": true
+        },
+        {
+          "status": 400,
+          "ref": "ApiError",
+          "itemRef": null,
+          "isArray": false,
+          "hasBody": true
+        },
+        {
+          "status": 401,
+          "ref": "ApiError",
+          "itemRef": null,
+          "isArray": false,
+          "hasBody": true
+        }
+      ],
+      "declaredStatuses": [
+        201,
+        400,
+        401
+      ]
+    },
+    {
+      "id": "searchNotes",
+      "method": "GET",
+      "path": "/notes/search",
+      "summary": "Rank the caller's notes against a free-text query.",
+      "secured": true,
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "q",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "required": false
+        }
+      ],
+      "bodyRef": null,
+      "responses": [
+        {
+          "status": 200,
+          "ref": null,
+          "itemRef": "NoteMatch",
+          "isArray": true,
+          "hasBody": true
+        },
+        {
+          "status": 400,
+          "ref": "ApiError",
+          "itemRef": null,
+          "isArray": false,
+          "hasBody": true
+        },
+        {
+          "status": 401,
+          "ref": "ApiError",
+          "itemRef": null,
+          "isArray": false,
+          "hasBody": true
+        }
+      ],
+      "declaredStatuses": [
+        200,
+        400,
+        401
+      ]
+    },
+    {
+      "id": "deleteNote",
+      "method": "DELETE",
+      "path": "/notes/{id}",
+      "summary": "Delete one of the caller's notes.",
+      "secured": true,
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [],
+      "bodyRef": null,
+      "responses": [
+        {
+          "status": 204,
+          "ref": null,
+          "itemRef": null,
+          "isArray": false,
+          "hasBody": false
+        },
+        {
+          "status": 401,
+          "ref": "ApiError",
+          "itemRef": null,
+          "isArray": false,
+          "hasBody": true
+        },
+        {
+          "status": 404,
+          "ref": "ApiError",
+          "itemRef": null,
+          "isArray": false,
+          "hasBody": true
+        }
+      ],
+      "declaredStatuses": [
+        204,
+        401,
+        404
+      ]
+    }
+  ]
+}

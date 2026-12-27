@@ -18,12 +18,13 @@ RUN pnpm install --frozen-lockfile=false
 # Source.
 COPY apps apps
 COPY packages packages
+COPY tools tools
 
-RUN pnpm --filter @scaling-setup/web build
-RUN pnpm --filter @scaling-setup/api build
+# The same build CI runs. It vendors openish.js first, which the web build needs.
+RUN pnpm build
 
 # Prune to production deps only for the api.
-RUN pnpm --filter @scaling-setup/api deploy --prod --legacy /pruned-api
+RUN pnpm --filter @scaling-setup/api deploy --prod /pruned-api
 
 # ---- runtime ----
 FROM node:22-slim AS runtime

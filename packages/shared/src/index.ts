@@ -1,23 +1,4 @@
-export type Note = {
-  id: string
-  userId: string
-  title: string
-  body: string
-  createdAt: Date
-  updatedAt: Date
-}
-
-export type NewNoteInput = {
-  title: string
-  body: string
-}
-
-export type ApiError = {
-  error: string
-  message: string
-}
-
-export type Health = {
-  status: 'ok'
-  uptime: number
-}
+// The contract is the source of truth for every shared type. Adding a
+// hand-written type here that also appears in contract/openapi.yaml is how
+// drift starts — put it in the contract instead.
+export * from './generated/contract.js'

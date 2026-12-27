@@ -1,5 +1,5 @@
 # Optional: build & deploy via `gcloud builds submit --config cloudbuild.yaml`.
-# `pnpm deploy` (which runs `gcloud run deploy --source .`) works without this.
+# `pnpm run deploy` (which runs `gcloud run deploy --source .`) works without this.
 
 steps:
   - name: gcr.io/cloud-builders/docker
@@ -10,6 +10,21 @@ steps:
       - .
   - name: gcr.io/cloud-builders/docker
     args: [push, $_IMAGE]
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - jobs
+      - deploy
+      - $_SERVICE-migrate
+      - --image=$_IMAGE
+      - --region=$_REGION
+      - --command=node
+      - --args=dist/migrate.js
+      - --max-retries=0
+      - --set-env-vars=GCP_PROJECT=$PROJECT_ID
+      - --execute-now
+      - --wait
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: gcloud
     args:

@@ -3,11 +3,20 @@ import { Kysely, PostgresDialect } from 'kysely'
 import { LibsqlDialect } from '@libsql/kysely-libsql'
 import pg from 'pg'
 import type { DatabaseConfig, DatabaseDriver } from './config.js'
+import type { DbTimestamp } from './lib/timestamps.js'
 
-// Timestamp columns store as INTEGER ms epochs on libsql and TIMESTAMPTZ on
-// postgres, so the runtime row shape diverges per driver. Read paths must
-// normalize via `toDate` in db helpers; writes must use `toDbTimestamp`.
-export type DbTimestamp = number | Date
+export type { DbTimestamp } from './lib/timestamps.js'
+export { toDate, toDbTimestamp } from './lib/timestamps.js'
+
+// The storage schema is OURS, not the contract's. contract/openapi.yaml
+// describes the wire; how a Note is stored — one table or three, which columns
+// are indexed, what is denormalized — is an implementation decision that
+// changes on its own schedule without touching the contract. Keep it that way:
+// nothing in this file should be derivable from the contract, and nothing in
+// the contract should be derivable from this file.
+//
+// Migrations in migrations/{sqlite,postgres}/ are the source of truth for these
+// shapes; they are hand-written in both dialects with identical filenames.
 
 export type NotesRow = {
   id: string
@@ -17,11 +26,6 @@ export type NotesRow = {
   created_at: DbTimestamp
   updated_at: DbTimestamp
 }
-
-export const toDate = (v: DbTimestamp): Date => (v instanceof Date ? v : new Date(Number(v)))
-
-export const toDbTimestamp = (driver: DatabaseDriver, ms: number): DbTimestamp =>
-  driver === 'postgres' ? new Date(ms) : ms
 
 export type MigrationsRow = {
   name: string

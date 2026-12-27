@@ -1,0 +1,14 @@
+# Projections of contract/openapi.yaml. Regenerate with `pnpm gen`; never edit.
+# CI fails on any hand-edit (see `pnpm contract:check`).
+#
+# Note what is NOT here: apps/api/src/db.ts and apps/api/migrations/ are
+# hand-written. The contract describes the wire; storage is ours.
+packages/shared/src/generated/**  linguist-generated=true
+apps/api/src/generated/**         linguist-generated=true
+apps/web/src/generated/**         linguist-generated=true
+apps/web/public/openapi.json     linguist-generated=true
+apps/web/docs.html               linguist-generated=true
+tests/contract/schemas.json       linguist-generated=true
+tests/contract/operations.json    linguist-generated=true
+tests/contract/contract.test.mjs  linguist-generated=true
+contract/.contract-lock.json      linguist-generated=true

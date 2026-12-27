@@ -1,0 +1,122 @@
+{
+  "ApiError": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "error",
+      "message"
+    ],
+    "properties": {
+      "error": {
+        "type": "string",
+        "description": "Stable machine-readable code."
+      },
+      "message": {
+        "type": "string",
+        "description": "Human-readable detail. Never parsed by clients."
+      }
+    }
+  },
+  "Health": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "uptime"
+    ],
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "uptime": {
+        "type": "number",
+        "description": "Process uptime in seconds."
+      }
+    }
+  },
+  "Note": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "userId",
+      "title",
+      "body",
+      "createdAt",
+      "updatedAt"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "readOnly": true
+      },
+      "userId": {
+        "type": "string",
+        "readOnly": true,
+        "description": "The owner."
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "body": {
+        "type": "string",
+        "maxLength": 100000
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time",
+        "readOnly": true
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time",
+        "readOnly": true
+      }
+    }
+  },
+  "NewNoteInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "x-derived-from": "Note",
+    "required": [
+      "title",
+      "body"
+    ],
+    "properties": {
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "body": {
+        "type": "string",
+        "maxLength": 100000
+      }
+    }
+  },
+  "NoteMatch": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "note",
+      "score"
+    ],
+    "properties": {
+      "note": {
+        "$ref": "#/$defs/Note"
+      },
+      "score": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Relevance in [0,1]. Ordering is by descending score."
+      }
+    }
+  }
+}

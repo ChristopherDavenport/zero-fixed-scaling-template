@@ -22,6 +22,75 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Gate 1 — the contract is well-formed and finalized.
+      - name: contract lint
+        run: pnpm contract:lint
+
+      # Gate 2 — nothing generated was hand-edited, and nothing is stale.
+      # This is what makes the output finalized rather than merely produced.
+      - name: contract no-drift
+        run: pnpm contract:check
+
+      # Gate 3 — hand-written handlers still satisfy the generated signatures.
       - run: pnpm typecheck
 
+      # Also vendors the openish bundle for /docs. openish is not on npm yet,
+      # so this emits a placeholder and warns rather than failing the build —
+      # the reference page then says so instead of rendering nothing.
       - run: pnpm build
+
+      # Gate 4 — the running service actually obeys the contract, and the
+      # document it publishes at /openapi.json is that same contract. Black-box,
+      # over HTTP, against the artifact that ships.
+      - name: contract conformance
+        env:
+          DATABASE_URL: file:./ci.db
+          BETTER_AUTH_SECRET: ci-only-secret-not-used-in-production-0000
+          BETTER_AUTH_BASE_URL: http://localhost:8080
+        run: |
+          pnpm migrate
+          pnpm start &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/api/health > /dev/null && break
+            sleep 0.5
+          done
+          CONTRACT_BASE_URL=http://localhost:8080 pnpm test:contract
+
+  # The same conformance suite against the image that deploys. It has its own
+  # node_modules layout, so the job above passing says nothing about it.
+  container:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: scaling-setup:ci
+      DATABASE_URL: file:/data/ci.db
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-in-production-0000
+      BETTER_AUTH_BASE_URL: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: docker build -t "$IMAGE" .
+
+      - name: migrate, then conformance
+        run: |
+          RUN="docker run -v ci-data:/data -e DATABASE_URL -e BETTER_AUTH_SECRET -e BETTER_AUTH_BASE_URL"
+          $RUN --rm "$IMAGE" node dist/migrate.js
+          $RUN -d --name app -p 8080:8080 "$IMAGE"
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/api/health > /dev/null && break
+            sleep 0.5
+          done
+          CONTRACT_BASE_URL=http://localhost:8080 pnpm test:contract
+
+      - if: failure()
+        run: docker logs app

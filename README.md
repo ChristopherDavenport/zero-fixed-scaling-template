@@ -15,6 +15,56 @@ cd my-app && git init
 
 Either way, rename the package in `package.json` and the workspace packages, then follow [Local development](#local-development) below.
 
+## The contract
+
+`contract/openapi.yaml` is the source of truth for the HTTP surface — paths,
+auth, request and response shapes. `pnpm gen` projects it into wire and domain
+types, request validation, validated Hono routes, a typed browser client, and a
+black-box conformance suite. Four CI gates keep it honest: lint, no-drift,
+typecheck, and conformance against a running server.
+
+**The contract describes the wire and nothing else.** Storage is hand-written
+and lives in `apps/api/src/db.ts` and `apps/api/migrations/`. The generated
+route layer is given a `Handlers` object and a `resolveSession` function; it has
+no database. Renaming a column, adding an index or denormalizing a table is a
+change to the implementation alone — the contract does not move and neither
+does `info.version`.
+
+`apps/api/src/handlers.ts` implements `Handlers` and is the only place the two
+layers meet. Signatures come from the contract, so a handler cannot answer with
+an undeclared shape or status; how it produces its answer is entirely its own
+business.
+
+See [contract/CONTRACT.md](contract/CONTRACT.md) for the format, the extension
+vocabulary, the lint rules, and the gates.
+
+```sh
+pnpm gen               # regenerate everything from the contract
+pnpm contract:lint     # is the contract well-formed?
+pnpm contract:check    # is anything stale or hand-edited?
+pnpm test:contract     # does the RUNNING service obey the contract?
+pnpm docs:vendor       # vendor the openish bundle for /docs
+```
+
+### API reference at `/docs`
+
+The contract is served at `/openapi.json` and rendered at `/docs` by
+[openish](https://github.com/ChristopherDavenport/openish) — Lit web components,
+so the reference costs no second framework on a frontend that is already Lit.
+The page is a second Vite entry rather than a route in the SPA, so the app
+bundle never pays for the renderer.
+
+Conformance asserts that the document served at `/openapi.json` declares exactly
+the operations the suite exercises, so a published reference cannot drift from
+the service.
+
+openish is not on npm yet; until it is, point the vendor script at a local build
+(otherwise the build emits a placeholder page that says so):
+
+```sh
+OPENISH_DIST=~/coding/openish/packages/elements/dist/standalone.js pnpm docs:vendor
+```
+
 ## Stack
 
 - **Frontend** — Lit + Vite, built to static assets
@@ -24,15 +74,26 @@ Either way, rename the package in `package.json` and the workspace packages, the
 - **Secrets** — Google Secret Manager in prod, `.env` in dev
 - **Telemetry** — OpenTelemetry → Honeycomb, gated on `HONEYCOMB_ENABLED`
 - **Hosting** — single Cloud Run service serving both API and static assets
+- **Contract** — OpenAPI 3.1 as law for the wire; types, validation, routes, client and conformance tests are generated. Storage stays hand-written.
 
 ## Layout
 
 ```
+contract/
+  openapi.yaml  THE LAW (the wire) — the only file you edit to change the API
+  CONTRACT.md   format spec, the wire/storage boundary, lint rules, the gates
+tools/gen/      the contract compiler
 apps/
   api/          Hono backend, also serves built web assets
+    src/handlers.ts   implements the contract; the only wire<->storage seam
+    src/db.ts         storage schema — hand-written, NOT from the contract
+    migrations/       hand-written, both dialects
   web/          Lit frontend
+    docs.html         generated reference page (openish), a 2nd Vite entry
+    public/           openapi.json (generated) + openish.js (vendored)
 packages/
-  shared/       Shared types
+  shared/       wire + domain types, re-exported from the contract
+tests/contract/ black-box conformance suite
 ```
 
 ## Local development
@@ -69,6 +130,14 @@ Either set `DATABASE_URL` in `.env` or prefix per-command. Driver is detected fr
 
 ```sh
 docker build -t scaling-setup .
+
+# create the tables (once, and after adding a migration)
+docker run --rm \
+  -e DATABASE_URL=file:/data/local.db \
+  -e BETTER_AUTH_SECRET=unused-by-migrations \
+  -v $(pwd)/data:/data \
+  scaling-setup node dist/migrate.js
+
 docker run --rm -p 8080:8080 \
   -e DATABASE_URL=file:/data/local.db \
   -e BETTER_AUTH_SECRET=$(openssl rand -base64 32) \
@@ -100,10 +169,16 @@ gcloud projects add-iam-policy-binding $PROJECT \
   --role=roles/secretmanager.secretAccessor
 ```
 
-Deploy:
+Create the tables, before the first deploy and whenever you add a migration. This runs from your machine against the production database, with the rest of the config from `.env`:
 
 ```sh
-pnpm deploy   # gcloud run deploy --source .
+DATABASE_URL=<production url> DATABASE_AUTH_TOKEN=<turso token, if any> pnpm migrate
+```
+
+Deploy (`run` matters: bare `pnpm deploy` is a pnpm builtin and fails):
+
+```sh
+pnpm run deploy   # gcloud run deploy --source .
 ```
 
 The runtime resolves any unset env var via Secret Manager. Set `GCP_PROJECT` and `BETTER_AUTH_BASE_URL` (your Cloud Run URL) on the service. Min instances stays at 0.
@@ -126,8 +201,8 @@ The deploy workflow re-applies this on every run, so editing the JSON is enough 
 
 Two workflows live in `.github/workflows/`:
 
-- **`ci.yml`** — runs on every PR and push: install, typecheck, build. No GCP creds needed.
-- **`deploy.yml`** — runs on push to `main`: validates, then builds the image, pushes to Artifact Registry, deploys to Cloud Run, and re-applies the cleanup policy. Authenticates to GCP via Workload Identity Federation (no long-lived JSON keys).
+- **`ci.yml`** — runs on every PR and push: the four contract gates and a build, then the conformance suite again against the container image. No GCP creds needed.
+- **`deploy.yml`** — runs on push to `main`: validates, then builds the image, pushes to Artifact Registry, runs the database migrations as a Cloud Run job, deploys to Cloud Run, and re-applies the cleanup policy. Authenticates to GCP via Workload Identity Federation (no long-lived JSON keys).
 
 ### One-time GCP setup
 
@@ -215,4 +290,4 @@ HONEYCOMB_SAMPLE_RATE=10        # 1-in-10 sampling
 | `pnpm typecheck` | tsc --noEmit across workspace |
 | `pnpm migrate` | apply SQL migrations to current DB |
 | `pnpm start` | run built api (serves built web assets) |
-| `pnpm deploy` | deploy to Cloud Run via `gcloud run deploy --source .` |
+| `pnpm run deploy` | deploy to Cloud Run via `gcloud run deploy --source .` |
