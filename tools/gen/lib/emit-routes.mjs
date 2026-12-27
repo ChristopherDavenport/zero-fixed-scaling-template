@@ -2,8 +2,8 @@
 //
 // The wire layer, and nothing else. What it does for every declared operation:
 // routing (static segments before templated ones), the session gate, request
-// body and query-string validation, domain -> wire mapping, the declared status
-// code, and the error envelope.
+// body and query-string validation, wire -> domain mapping of the body, domain ->
+// wire mapping of the result, the declared status code, and the error envelope.
 //
 // What it deliberately does NOT do is touch storage. It receives a `Handlers`
 // object and a `resolveSession` function; it has no database, no query, and no
@@ -34,9 +34,14 @@ const toWireExpr = (m, schema, expr) => {
   return expr
 }
 
+// A validated body is still wire-shaped: its date-times are strings. When that
+// differs from the domain type, the handler must get the mapped value.
+const bodyDiffers = (m, op) => Boolean(op.body?.ref) && differs(m, op.body.ref)
+
 const usedMappers = (m) => {
   const names = new Set()
-  for (const op of m.operations)
+  for (const op of m.operations) {
+    if (bodyDiffers(m, op)) names.add(`${camel(op.body.ref)}FromWire`)
     for (const res of op.responses) {
       const r = refName(res.schema)
       if (r && differs(m, r)) names.add(`${camel(r)}ToWire`)
@@ -44,6 +49,7 @@ const usedMappers = (m) => {
       const ir = d?.type === 'array' ? refName(d.items) : null
       if (ir && differs(m, ir)) names.add(`${camel(ir)}ToWire`)
     }
+  }
   return [...names].sort()
 }
 
@@ -57,6 +63,7 @@ const usedDomainTypes = (m) => {
       if (d?.type === 'array' && refName(d.items)) names.add(refName(d.items))
     }
     if (op.body?.ref) names.add(op.body.ref)
+    if (bodyDiffers(m, op)) names.add(`Wire${op.body.ref}`)
   }
   return [...names].sort()
 }
@@ -132,7 +139,13 @@ const routeBody = (m, op) => {
       `      if (!user) return jsonError(c, 401, 'unauthenticated', 'sign in to continue')`,
     )
   }
-  if (op.body) {
+  if (bodyDiffers(m, op)) {
+    lines.push(
+      `      const wire = await readJson<Wire${op.body.ref}>(c, validate${op.body.ref})`,
+      `      if (wire instanceof Response) return wire`,
+      `      const body = ${camel(op.body.ref)}FromWire(wire)`,
+    )
+  } else if (op.body) {
     lines.push(
       `      const body = await readJson<${op.body.ref}>(c, validate${op.body.ref})`,
       `      if (body instanceof Response) return body`,

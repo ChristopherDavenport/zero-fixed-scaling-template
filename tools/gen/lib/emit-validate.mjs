@@ -72,7 +72,8 @@ const checks = (m, schema, expr, label, ind) => {
       break
     }
     case 'array': {
-      const i = `i${ind}`
+      // A const element narrows after a typeof check; `a[i]` with a loop index does not.
+      const item = `x${ind}`
       const arr = `a${ind}`
       out.push(
         `${pad}if (!Array.isArray(${expr})) return ${msg(label, 'must be an array')}`,
@@ -80,8 +81,8 @@ const checks = (m, schema, expr, label, ind) => {
       )
       if (s.items)
         out.push(
-          `${pad}for (let ${i} = 0; ${i} < ${arr}.length; ${i}++) {`,
-          ...checks(m, s.items, `${arr}[${i}]`, `${label}[]`, ind + 2),
+          `${pad}for (const ${item} of ${arr}) {`,
+          ...checks(m, s.items, item, `${label}[]`, ind + 2),
           `${pad}}`,
         )
       break

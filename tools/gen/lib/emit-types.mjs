@@ -56,6 +56,32 @@ const printSchema = (m, name, wire) => {
   return `${doc}export type ${wire ? 'Wire' : ''}${name} = {\n${props.join('\n')}\n}\n`
 }
 
+// One mapper. An absent optional property must stay absent: under
+// exactOptionalPropertyTypes `{ note: undefined }` is not a `{ note?: string }`,
+// so optional properties are assigned only when present.
+const printMapper = (m, name, dir) => {
+  const s = deref(m.spec, m.schemas[name])
+  const req = new Set(s.required ?? [])
+  const keys = Object.keys(s.properties ?? {})
+  const optional = keys.filter((k) => !req.has(k))
+  const value = (k) => conv(m, s.properties[k], `v.${k}`, dir)
+  const [from, to] = dir === 'toWire' ? [name, `Wire${name}`] : [`Wire${name}`, name]
+  const head = `export const ${camel(name)}${dir === 'toWire' ? 'ToWire' : 'FromWire'} = (v: ${from}): ${to} =>`
+  const fields = (pad) => keys.filter((k) => req.has(k)).map((k) => `${pad}${k}: ${value(k)},`)
+
+  if (!optional.length) return [`${head} ({`, ...fields('  '), `})`, ``].join('\n')
+  return [
+    `${head} {`,
+    `  const out: Mutable<${to}> = {`,
+    ...fields('    '),
+    `  }`,
+    ...optional.map((k) => `  if (v.${k} !== undefined) out.${k} = ${value(k)}`),
+    `  return out`,
+    `}`,
+    ``,
+  ].join('\n')
+}
+
 export const emitTypes = (m) => {
   const names = Object.keys(m.schemas)
   const out = [
@@ -78,20 +104,12 @@ export const emitTypes = (m) => {
   }
 
   out.push(`// ── mappers ───────────────────────────────────────────────────────────`, ``)
-  for (const n of names) {
-    if (!differs(m, n)) continue
+  const mapped = names.filter((n) => differs(m, n))
+  const hasOptional = (n) => {
     const s = deref(m.spec, m.schemas[n])
-    const fn = camel(n)
-    const to = Object.keys(s.properties ?? {}).map(
-      (k) => `  ${k}: ${conv(m, s.properties[k], `v.${k}`, 'toWire')},`,
-    )
-    const from = Object.keys(s.properties ?? {}).map(
-      (k) => `  ${k}: ${conv(m, s.properties[k], `v.${k}`, 'fromWire')},`,
-    )
-    out.push(
-      `export const ${fn}ToWire = (v: ${n}): Wire${n} => ({\n${to.join('\n')}\n})\n`,
-      `export const ${fn}FromWire = (v: Wire${n}): ${n} => ({\n${from.join('\n')}\n})\n`,
-    )
+    return Object.keys(s.properties ?? {}).some((k) => !(s.required ?? []).includes(k))
   }
+  if (mapped.some(hasOptional)) out.push(`type Mutable<T> = { -readonly [K in keyof T]: T[K] }`, ``)
+  for (const n of mapped) out.push(printMapper(m, n, 'toWire'), printMapper(m, n, 'fromWire'))
   return out.join('\n')
 }

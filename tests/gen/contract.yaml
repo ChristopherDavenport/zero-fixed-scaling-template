@@ -1,0 +1,52 @@
+# Not the service's contract. A small one for tests/gen/gen.test.mjs, holding
+# schema features that contract/openapi.yaml does not happen to use.
+openapi: 3.1.0
+x-contract: { finalized: true, service: { name: gen-test, slug: gen-test } }
+info: { title: Generator test, version: 1.0.0 }
+servers: [{ url: /api }]
+paths:
+  /reminders:
+    post:
+      operationId: createReminder
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/NewReminder' } } }
+      responses:
+        '201':
+          description: Created.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Reminder' } } }
+        '400':
+          description: Invalid.
+          content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+components:
+  schemas:
+    ApiError:
+      type: object
+      additionalProperties: false
+      required: [error, message]
+      properties: { error: { type: string }, message: { type: string } }
+    Repeat:
+      type: object
+      additionalProperties: false
+      properties: { until: { type: string, format: date-time } }
+    NewReminder:
+      type: object
+      additionalProperties: false
+      required: [dueAt]
+      properties:
+        dueAt: { type: string, format: date-time }
+        note: { type: string }
+        snoozedUntil: { type: string, format: date-time }
+        history: { type: array, items: { type: string, format: date-time } }
+        repeat: { $ref: '#/components/schemas/Repeat' }
+    Reminder:
+      type: object
+      additionalProperties: false
+      required: [id, dueAt]
+      properties:
+        id: { type: string, readOnly: true }
+        dueAt: { type: string, format: date-time }
+        note: { type: string }
+        snoozedUntil: { type: string, format: date-time }
+        history: { type: array, items: { type: string, format: date-time } }
+        repeat: { $ref: '#/components/schemas/Repeat' }

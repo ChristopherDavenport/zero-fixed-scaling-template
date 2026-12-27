@@ -20,6 +20,7 @@
     "gen": "node tools/gen/index.mjs",
     "contract:lint": "node tools/gen/index.mjs --lint-only",
     "contract:check": "node tools/gen/index.mjs --check",
+    "test:gen": "node --test tests/gen/*.test.mjs",
     "test:contract": "node --test tests/contract/*.test.mjs",
     "docs:vendor": "node tools/vendor-openish.mjs"
   },

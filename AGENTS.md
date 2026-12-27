@@ -15,6 +15,7 @@ pnpm run deploy        # gcloud run deploy --source . (`run` is required; bare `
 pnpm gen               # regenerate every projection of contract/openapi.yaml
 pnpm contract:lint     # lint the contract; never writes
 pnpm contract:check    # fail if any generated file is stale or hand-edited
+pnpm test:gen          # test the contract compiler (tools/gen) itself
 pnpm test:contract     # black-box conformance against CONTRACT_BASE_URL (needs pnpm build)
 pnpm docs:vendor       # copy the openish standalone bundle into apps/web/public/
 
@@ -23,7 +24,7 @@ pnpm db:pg:down        # stop (keeps data)
 pnpm db:pg:reset       # stop and wipe pgdata volume
 ```
 
-Filter to a single workspace: `pnpm --filter @scaling-setup/api <script>` (or `web`). The only test suite is the contract conformance suite, which needs a running server (`pnpm start` or `pnpm dev`) and talks to it over HTTP.
+Filter to a single workspace: `pnpm --filter @scaling-setup/api <script>` (or `web`). There are two test suites: `test:gen`, which needs nothing running, and the contract conformance suite, which needs a running server (`pnpm start` or `pnpm dev`) and talks to it over HTTP.
 
 Node 22 + pnpm 9 are required. The `dev`, `migrate` and `start` scripts in `apps/api` load the root `.env`; variables already set in the environment win over it. `dev` needs the file and reloads when it changes; `migrate` and `start` run without it, as CI does.
 
@@ -74,7 +75,8 @@ exists to prevent: `WireNote` is what crosses the network (`createdAt` is an ISO
 string), `Note` is what code holds once parsed (`createdAt` is a `Date`), and
 `NotesRow` in `db.ts` is a storage shape that resembles neither. The first two
 convert with the generated `noteToWire` / `noteFromWire`; the third is mapped
-explicitly by `rowToNote` in `handlers.ts`. Never type a `res.json()` result as
+explicitly by `rowToNote` in `handlers.ts`. A handler gets its request body already converted to
+the domain type. Never type a `res.json()` result as
 a domain type, and never let a row type escape `handlers.ts`.
 
 ### The reference page

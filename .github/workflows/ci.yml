@@ -31,6 +31,9 @@ jobs:
       - name: contract no-drift
         run: pnpm contract:check
 
+      # The compiler itself, on schema features this contract does not use.
+      - run: pnpm test:gen
+
       # Gate 3 — hand-written handlers still satisfy the generated signatures.
       - run: pnpm typecheck
 
