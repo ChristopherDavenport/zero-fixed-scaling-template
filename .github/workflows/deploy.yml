@@ -18,6 +18,8 @@ env:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.gcp.outputs.configured }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -29,9 +31,27 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      # A job's `if` cannot read secrets, so this step tells the deploy job whether
+      # they are set. It sees repository secrets, not ones scoped to an environment.
+      - id: gcp
+        name: Is GCP set up?
+        env:
+          GCP_PROJECT: ${{ secrets.GCP_PROJECT }}
+          WIF_PROVIDER: ${{ secrets.WIF_PROVIDER }}
+          WIF_SERVICE_ACCOUNT: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$GCP_PROJECT" ] && [ -n "$WIF_PROVIDER" ] && [ -n "$WIF_SERVICE_ACCOUNT" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GCP is not set up, so a push does not deploy. Set the GCP_PROJECT, WIF_PROVIDER and WIF_SERVICE_ACCOUNT repository secrets (see README)."
+          fi
 
   deploy:
     needs: validate
+    # Skipped on a push until GCP is set up. Started by hand it always runs, so
+    # that a missing secret shows as an error.
+    if: needs.validate.outputs.configured == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: production
     steps:

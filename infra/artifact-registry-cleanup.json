@@ -1,16 +1,12 @@
 [
   {
-    "name": "keep-recent-tagged",
-    "action": { "type": "Keep" },
-    "condition": { "tagState": "TAGGED" },
-    "mostRecentVersions": { "keepCount": 3 }
+    "name": "delete-older-than-a-week",
+    "action": { "type": "DELETE" },
+    "condition": { "tagState": "ANY", "olderThan": "7d" }
   },
   {
-    "name": "delete-old-untagged",
-    "action": { "type": "Delete" },
-    "condition": {
-      "tagState": "UNTAGGED",
-      "olderThan": "604800s"
-    }
+    "name": "keep-three-most-recent",
+    "action": { "type": "KEEP" },
+    "mostRecentVersions": { "keepCount": 3 }
   }
 ]

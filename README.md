@@ -187,7 +187,7 @@ The runtime resolves any unset env var via Secret Manager. Set `GCP_PROJECT` and
 
 Cloud Run is free at idle, but **Artifact Registry storage is metered continuously** (free up to 0.5 GB per region). Each image is ~150–200 MB, so a few unpruned builds will push you onto the paid tier ($0.10/GB-month).
 
-This repo ships an Artifact Registry cleanup policy at `infra/artifact-registry-cleanup.json` that keeps only the 3 most recent tagged versions and deletes untagged blobs older than 7 days. Apply it once after creating the registry:
+This repo ships an Artifact Registry cleanup policy at `infra/artifact-registry-cleanup.json` that deletes every image older than 7 days, except the 3 most recent. Apply it once after creating the registry:
 
 ```sh
 gcloud artifacts repositories set-cleanup-policies scaling-setup \
@@ -267,7 +267,9 @@ echo "  BETTER_AUTH_BASE_URL    = https://<your-cloud-run-url>   # set after fir
 
 Also ensure the runtime secrets exist in Secret Manager (`DATABASE_URL`, `DATABASE_AUTH_TOKEN` if using Turso, `BETTER_AUTH_SECRET`, `HONEYCOMB_API_KEY`) and grant the Cloud Run runtime SA `roles/secretmanager.secretAccessor` on them — see the manual deploy section above.
 
-After the first push to `main`, copy the deployed Cloud Run URL into the `BETTER_AUTH_BASE_URL` GitHub secret (or a custom domain) and re-run the workflow.
+Until `GCP_PROJECT`, `WIF_PROVIDER` and `WIF_SERVICE_ACCOUNT` are set as repository secrets, a push to `main` skips the deploy job and says so in the run summary.
+
+After the first deploy, copy the deployed Cloud Run URL into the `BETTER_AUTH_BASE_URL` GitHub secret (or a custom domain) and re-run the workflow.
 
 ## Telemetry
 
